@@ -1,0 +1,15 @@
+{
+  email {$EMAIL}
+}
+
+{$DAM_DOMAIN} {
+  encode zstd gzip
+  @admin path /admin* /server/* /assets/* /graphql /extensions/* /auth/* /items/* /files/*
+  handle @admin {
+    reverse_proxy directus:8055
+  }
+
+  handle {
+    reverse_proxy frontend:80
+  }
+}
