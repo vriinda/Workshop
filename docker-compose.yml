@@ -1,0 +1,167 @@
+version: "3.9"
+
+services:
+  traefik:
+    image: traefik:v2.11
+    container_name: traefik
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.le.acme.tlschallenge=true
+      - --certificatesresolvers.le.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.le.acme.storage=/letsencrypt/acme.json
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik/letsencrypt:/letsencrypt
+    networks:
+      - web
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15
+    container_name: directus-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+    networks:
+      - internal
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:RELEASE.2024-06-13T22-53-53Z
+    container_name: minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    command: server /data --console-address ":9001"
+    volumes:
+      - ./data/minio:/data
+    expose:
+      - "9000"
+      - "9001"
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.minio.rule=Host(`${MINIO_HOST}`)
+      - traefik.http.routers.minio.entrypoints=websecure
+      - traefik.http.routers.minio.tls.certresolver=le
+      - traefik.http.services.minio.loadbalancer.server.port=9001
+    networks:
+      - web
+      - internal
+    restart: unless-stopped
+
+  minio-init:
+    image: minio/mc:RELEASE.2024-06-05T15-42-32Z
+    container_name: minio-init
+    depends_on:
+      - minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET}
+    entrypoint: ["/bin/sh", "/init/create-bucket.sh"]
+    volumes:
+      - ./minio/init:/init
+    networks:
+      - internal
+    restart: "no"
+
+  directus:
+    image: directus/directus:10.12.3
+    container_name: directus
+    depends_on:
+      - postgres
+      - minio
+      - minio-init
+    environment:
+      KEY: ${DIRECTUS_KEY}
+      SECRET: ${DIRECTUS_SECRET}
+      PUBLIC_URL: https://${DIRECTUS_HOST}
+      PORT: 8055
+      DB_CLIENT: pg
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: ${POSTGRES_DB}
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_EMAIL: ${DIRECTUS_ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${DIRECTUS_ADMIN_PASSWORD}
+      CORS_ENABLED: "true"
+      CORS_ORIGIN: https://${FRONTEND_HOST}
+      STORAGE_LOCATIONS: s3
+      STORAGE_S3_DRIVER: s3
+      STORAGE_S3_KEY: ${MINIO_ROOT_USER}
+      STORAGE_S3_SECRET: ${MINIO_ROOT_PASSWORD}
+      STORAGE_S3_BUCKET: ${MINIO_BUCKET}
+      STORAGE_S3_REGION: us-east-1
+      STORAGE_S3_ENDPOINT: http://minio:9000
+      STORAGE_S3_FORCE_PATH_STYLE: "true"
+      # Optional hardening: disallow download flag via proxy only; UI hides download
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.directus.rule=Host(`${DIRECTUS_HOST}`)
+      - traefik.http.routers.directus.entrypoints=websecure
+      - traefik.http.routers.directus.tls.certresolver=le
+      - traefik.http.services.directus.loadbalancer.server.port=8055
+    networks:
+      - web
+      - internal
+    restart: unless-stopped
+
+  directus-bootstrap:
+    build:
+      context: ./directus/bootstrap
+      dockerfile: Dockerfile
+    container_name: directus-bootstrap
+    depends_on:
+      - directus
+    environment:
+      DIRECTUS_URL: https://${DIRECTUS_HOST}
+      DIRECTUS_ADMIN_EMAIL: ${DIRECTUS_ADMIN_EMAIL}
+      DIRECTUS_ADMIN_PASSWORD: ${DIRECTUS_ADMIN_PASSWORD}
+      TEAM_USER_EMAIL: ${TEAM_USER_EMAIL}
+      TEAM_USER_PASSWORD: ${TEAM_USER_PASSWORD}
+    entrypoint: ["/bin/sh", "/bootstrap/bootstrap.sh"]
+    networks:
+      - web
+      - internal
+    restart: "no"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_DIRECTUS_URL=https://${DIRECTUS_HOST}
+        - VITE_ASSETS_URL=https://${DIRECTUS_HOST}
+        - VITE_TEAM_API_TOKEN=${TEAM_API_TOKEN}
+    image: dam-frontend:latest
+    container_name: dam-frontend
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.frontend.rule=Host(`${FRONTEND_HOST}`)
+      - traefik.http.routers.frontend.entrypoints=websecure
+      - traefik.http.routers.frontend.tls.certresolver=le
+      - traefik.http.services.frontend.loadbalancer.server.port=80
+    networks:
+      - web
+    restart: unless-stopped
+
+networks:
+  web:
+    external: false
+  internal:
+    internal: true
+
+volumes:
+  # Using bind mounts above for simplicity so beginner can inspect data
+  # Named volumes can be swapped in later if desired
+
