@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Marketing Asset Library</title>
+    <link rel="icon" href="/favicon.ico" />
+    <style>
+      body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, 'Apple Color Emoji', 'Segoe UI Emoji'; background: #0b1020; color: #eff1f5; }
+      .container { max-width: 1100px; margin: 0 auto; padding: 24px; }
+      header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+      .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+      .card { background: #11162a; border: 1px solid #22283f; border-radius: 12px; overflow: hidden; }
+      .thumb { aspect-ratio: 16/10; background: #1a2140; display: flex; align-items: center; justify-content: center; color: #9aa3c0; font-size: 12px; }
+      .content { padding: 12px; }
+      .filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin: 12px 0; }
+      select, input { background: #0f152b; color: #c6d0f5; border: 1px solid #2b3052; border-radius: 8px; padding: 8px; }
+      .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: #1f2748; border: 1px solid #2f3760; color: #b4bceb; font-size: 11px; }
+      .upload { background: #1a8cff; color: white; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+      .upload:hover { background: #1778db; }
+      .admin-link { color: #8ab4ff; text-decoration: none; }
+      .admin-link:hover { text-decoration: underline; }
+      .preview { width: 100%; height: 200px; border: none; background: #0f152b; }
+      .empty { opacity: 0.7; text-align: center; padding: 24px; border: 1px dashed #2b3052; border-radius: 12px; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+  </html>
+

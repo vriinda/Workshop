@@ -1,0 +1,82 @@
+{
+  "collections": [
+    {
+      "collection": "assets",
+      "meta": {
+        "collection": "assets",
+        "icon": "inventory_2",
+        "note": "Marketing assets with preview-only access for Team"
+      },
+      "schema": {
+        "name": "assets",
+        "comment": null
+      }
+    }
+  ],
+  "fields": [
+    {
+      "collection": "assets",
+      "field": "id",
+      "type": "uuid",
+      "meta": { "hidden": true, "interface": "text-input" },
+      "schema": { "name": "id", "is_primary_key": true, "default_value": "gen_random_uuid()" }
+    },
+    {
+      "collection": "assets",
+      "field": "title",
+      "type": "string",
+      "meta": { "interface": "text-input", "display": "formatted-value", "required": true }
+    },
+    {
+      "collection": "assets",
+      "field": "file",
+      "type": "file",
+      "meta": { "interface": "file", "required": true },
+      "schema": { "foreign_key_table": "directus_files", "foreign_key_column": "id" }
+    },
+    {
+      "collection": "assets",
+      "field": "asset_category",
+      "type": "string",
+      "meta": {
+        "interface": "select-dropdown",
+        "options": { "choices": [
+          {"text": "Deck", "value": "Deck"},
+          {"text": "Brochure", "value": "Brochure"},
+          {"text": "One Pager", "value": "One Pager"},
+          {"text": "Case Study", "value": "Case Study"},
+          {"text": "Video", "value": "Video"},
+          {"text": "GIF", "value": "GIF"}
+        ]},
+        "required": true
+      }
+    },
+    {
+      "collection": "assets",
+      "field": "product_name",
+      "type": "string",
+      "meta": {
+        "interface": "select-dropdown",
+        "options": { "choices": [
+          {"text": "StudioAI", "value": "StudioAI"},
+          {"text": "RetailAI", "value": "RetailAI"},
+          {"text": "ConverseAI", "value": "ConverseAI"}
+        ]},
+        "required": true
+      }
+    },
+    {
+      "collection": "assets",
+      "field": "date_created",
+      "type": "dateTime",
+      "meta": { "interface": "datetime", "required": true },
+      "schema": { "default_value": "now()" }
+    },
+    {
+      "collection": "assets",
+      "field": "description",
+      "type": "text",
+      "meta": { "interface": "textarea" }
+    }
+  ]
+}
